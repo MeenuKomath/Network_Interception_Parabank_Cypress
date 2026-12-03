@@ -1,5 +1,4 @@
 const { defineConfig } = require("cypress");
-const fs = require("fs");
 
 module.exports = defineConfig({
     e2e: {
@@ -8,7 +7,7 @@ module.exports = defineConfig({
             loginPath: '/parabank/index.htm'
         },
 
-        // Video Configuration
+        // Keep videos for BOTH passed and failed tests
         video: true,
         videoCompression: 32,
         videosFolder: 'cypress/videos',
@@ -23,7 +22,7 @@ module.exports = defineConfig({
             inlineAssets: true,
             saveJson: true,
             overwrite: false,
-            html: false,
+            html: true, 
             json: true
         },
 
@@ -31,25 +30,7 @@ module.exports = defineConfig({
             // 1. Register Mochawesome HTML Report Plugin
             require('cypress-mochawesome-reporter/plugin')(on);
 
-            // 2. Terminal Logger Task
-            on('task', {
-                log(message) {
-                    console.log(message);
-                    return null;
-                },
-            });
-
-            // 3. Keep Videos Only on Failed Tests
-            on('after:spec', (spec, results) => {
-                if (results && results.video) {
-                    const failures = results.tests.some((test) =>
-                        test.attempts.some((attempt) => attempt.state === 'failed')
-                    );
-                    if (!failures) {
-                        fs.unlinkSync(results.video);
-                    }
-                }
-            });
+      
         }
     }
 });

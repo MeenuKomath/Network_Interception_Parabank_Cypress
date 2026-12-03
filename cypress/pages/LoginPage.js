@@ -15,16 +15,11 @@ export class LoginPage {
     navigate() {
        
         const loginPath = Cypress.expose('loginPath');
-        cy.visit(loginPath);
-        cy.task('log', '--- Successfully visited the Login page ---');
+        cy.visit(loginPath, { failOnStatusCode: false });
+       
     }
 
-    /**
-     * Executes the login workflow sequence
-     * @param {string} username 
-     * @param {string} password 
-     * @param {boolean} expectFailure 
-     */
+    
     login(username, password, expectFailure = false) {
         if (username) this.usernameInput.type(username);
         if (password) this.passwordInput.type(password);

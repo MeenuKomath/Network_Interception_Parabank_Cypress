@@ -1,6 +1,4 @@
-
 import { LoginPage } from '../pages/LoginPage';
-import { AccountPage } from '../pages/AccountPage';
 
 Cypress.Commands.add('loginToParaBank', (username, password, expectFailure = false) => {
     const loginPage = new LoginPage();
@@ -25,5 +23,17 @@ Cypress.Commands.add('setupParaBankIntercept', (type) => {
             headers: { 'content-type': 'text/html' },
             body: '<h1>Internal Server Error</h1>',
         }).as('abortLoginRequest');
+    }
+});
+
+
+Cypress.Commands.add('logReport', (titleOrMessage, value = null) => {
+    if (value !== null) {
+        cy.addTestContext({
+            title: titleOrMessage,
+            value: value,
+        });
+    } else {
+        cy.addTestContext(titleOrMessage);
     }
 });

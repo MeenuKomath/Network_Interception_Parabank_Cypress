@@ -22,29 +22,24 @@ jobs:
           CYPRESS_TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
           CYPRESS_TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
 
-      # Upload HTML Report on every run (Pass or Fail)
-      - name: Upload Mochawesome HTML Report
+      # Bundle HTML Report and Videos together so relative video links work offline
+      - name: Upload Mochawesome Report & Execution Videos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cypress-html-report
-          path: cypress/reports/html
+          name: cypress-mochawesome-report-and-videos
+          path: |
+            cypress/reports/html
+            cypress/videos
           retention-days: 7
+          if-no-files-found: ignore
 
-      # Upload Screenshots on failure
+      # Upload Screenshots only on failure
       - name: Upload Failure Screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: cypress-screenshots
+          name: cypress-failure-screenshots
           path: cypress/screenshots
           retention-days: 7
-
-      # Upload Videos on failure
-      - name: Upload Test Videos
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cypress-videos
-          path: cypress/videos
-          retention-days: 7
+          if-no-files-found: ignore

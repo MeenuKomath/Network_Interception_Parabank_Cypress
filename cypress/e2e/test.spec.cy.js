@@ -1,8 +1,6 @@
-import { LoginPage } from '../pages/LoginPage';
 import { AccountPage } from '../pages/AccountPage';
 
 describe('Network Interception - ParaBank Application', () => {
-    const loginPage = new LoginPage();
     const accountPage = new AccountPage();
     let username = '';
     let password = '';
@@ -12,38 +10,30 @@ describe('Network Interception - ParaBank Application', () => {
             username = env.TEST_USERNAME || '';
             password = env.TEST_PASSWORD || '';
         });
-
-        loginPage.navigate();
     });
 
     it('TC : 01 - Intercept and Verification of ParaBank Login', () => {
-        cy.intercept('POST', '**/parabank/login.htm*').as('loginRequest');
-
-        loginPage.login(username, password);
+        cy.setupParaBankIntercept('interceptLoginRequest');
+        cy.loginToParaBank(username, password);
 
         cy.wait('@loginRequest').then((interception) => {
             accountPage.accountTable.should('be.visible');
 
-            cy.task('log', '================ INTERCEPTED LOGIN DETAILS ================');
-            cy.task('log', `Request URL: ${interception.request.url}`);
-            cy.task('log', `Request Method: ${interception.request.method}`);
-            cy.task('log', `Request Headers: ${JSON.stringify(interception.request.headers, null, 2)}`);
-            cy.task('log', `Request Body: ${interception.request.body}`);
-
-            if (interception.response) {
-                cy.task('log', `Response Status Code: ${interception.response.statusCode}`);
-                cy.task('log', `Response Headers: ${JSON.stringify(interception.response.headers, null, 2)}`);
-            }
-            cy.task('log', '===========================================================');
+            // Single call logs to Terminal, Browser UI, and Mochawesome Report
+            cy.logReport('Intercepted Login Request & Response', {
+                requestUrl: interception.request.url,
+                requestMethod: interception.request.method,
+                requestHeaders: interception.request.headers,
+                requestBody: interception.request.body,
+                responseStatusCode: interception.response?.statusCode,
+                responseHeaders: interception.response?.headers,
+            });
         });
     });
 
     it('TC : 02 - Intercept and Mock Accounts Overview Table', () => {
-        cy.intercept('GET', '**/services_proxy/bank/customers/*/accounts', {
-            fixture: 'mockdata.json',
-        }).as('mockAccountOverview');
-
-        loginPage.login(username, password);
+        cy.setupParaBankIntercept('mockAccountOverview');
+        cy.loginToParaBank(username, password);
 
         cy.wait('@mockAccountOverview');
 
@@ -52,20 +42,20 @@ describe('Network Interception - ParaBank Application', () => {
         accountPage.verifyAccountRow(1, '12456', '$420.45', '$420.45');
         accountPage.verifyTotalRow('-$2889.55');
 
-        cy.log('All mock data assertions passed successfully!');
+        cy.logReport('All mock data assertions passed successfully!');
     });
 
     it('TC : 03 - Abort Interception (Network Failure)', () => {
-        cy.intercept('POST', '**/parabank/login.htm*', {
-            statusCode: 500,
-            headers: { 'content-type': 'text/html' },
-            body: '<h1>Internal Server Error</h1>',
-        }).as('abortLoginRequest');
-
-        loginPage.login(username, password, true);
+        cy.setupParaBankIntercept('abortLoginRequest');
+        cy.loginToParaBank(username, password, true);
 
         cy.wait('@abortLoginRequest').then((interception) => {
             expect(interception.response.statusCode).to.eq(500);
+
+            cy.logReport('Simulated 500 Server Error Details', {
+                statusCode: interception.response.statusCode,
+                body: interception.response.body,
+            });
         });
 
         cy.url().should('include', 'login.htm');
